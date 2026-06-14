@@ -5,28 +5,27 @@ export interface SearchResult {
   item: WasteItem
   matchType: 'name' | 'keyword'
   matchedWord: string
+  matchedQuery: string
 }
 
-export const searchItems = (query: string): SearchResult[] => {
-  const q = query.trim().toLowerCase()
-  if (!q) return []
-
+const searchSingleQuery = (q: string, seen: Set<string>): SearchResult[] => {
   const results: SearchResult[] = []
-  const seen = new Set<string>()
+  const query = q.trim().toLowerCase()
+  if (!query) return results
 
   wasteItems.forEach(item => {
     if (seen.has(item.id)) return
 
-    if (item.name.toLowerCase().includes(q)) {
+    if (item.name.toLowerCase().includes(query)) {
       seen.add(item.id)
-      results.push({ item, matchType: 'name', matchedWord: item.name })
+      results.push({ item, matchType: 'name', matchedWord: item.name, matchedQuery: q })
       return
     }
 
     for (const kw of item.keywords) {
-      if (kw.toLowerCase().includes(q) || q.includes(kw.toLowerCase())) {
+      if (kw.toLowerCase().includes(query) || query.includes(kw.toLowerCase())) {
         seen.add(item.id)
-        results.push({ item, matchType: 'keyword', matchedWord: kw })
+        results.push({ item, matchType: 'keyword', matchedWord: kw, matchedQuery: q })
         break
       }
     }
@@ -35,9 +34,30 @@ export const searchItems = (query: string): SearchResult[] => {
   return results
 }
 
+export const searchItems = (query: string): SearchResult[] => {
+  const queries = query.split(',').map(q => q.trim()).filter(q => q)
+  if (queries.length === 0) return []
+
+  const results: SearchResult[] = []
+  const seen = new Set<string>()
+
+  for (const q of queries) {
+    const singleResults = searchSingleQuery(q, seen)
+    results.push(...singleResults)
+  }
+
+  return results
+}
+
+export const parseQueries = (query: string): string[] => {
+  return query.split(',').map(q => q.trim()).filter(q => q)
+}
+
 export const highlightText = (text: string, query: string): string => {
-  if (!query.trim()) return text
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const queries = parseQueries(query)
+  if (queries.length === 0) return text
+
+  const escaped = queries.map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
   const regex = new RegExp(`(${escaped})`, 'gi')
   return text.replace(regex, '<span class="highlight">$1</span>')
 }

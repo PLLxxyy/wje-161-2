@@ -47,7 +47,7 @@ const Home: React.FC<Props> = ({
         <input
           className="search-input"
           type="text"
-          placeholder="搜索垃圾物品，如「旧报纸」「电池」「西瓜皮」"
+          placeholder="搜索垃圾物品，多个用逗号分隔，如「旧报纸,电池,西瓜皮」"
           value={searchText}
           onChange={e => { onSearchChange(e.target.value); setShowDropdown(true) }}
           onFocus={() => setShowDropdown(true)}
