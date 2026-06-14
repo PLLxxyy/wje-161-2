@@ -35,7 +35,7 @@ const searchSingleQuery = (q: string, seen: Set<string>): SearchResult[] => {
 }
 
 export const searchItems = (query: string): SearchResult[] => {
-  const queries = query.split(',').map(q => q.trim()).filter(q => q)
+  const queries = parseQueries(query)
   if (queries.length === 0) return []
 
   const results: SearchResult[] = []
@@ -49,8 +49,20 @@ export const searchItems = (query: string): SearchResult[] => {
   return results
 }
 
+export const searchItemsByQuery = (query: string): Record<string, SearchResult[]> => {
+  const queries = parseQueries(query)
+  const groups: Record<string, SearchResult[]> = {}
+
+  for (const q of queries) {
+    const seen = new Set<string>()
+    groups[q] = searchSingleQuery(q, seen)
+  }
+
+  return groups
+}
+
 export const parseQueries = (query: string): string[] => {
-  return query.split(',').map(q => q.trim()).filter(q => q)
+  return query.split(/[,，]/).map(q => q.trim()).filter(q => q)
 }
 
 export const highlightText = (text: string, query: string): string => {
